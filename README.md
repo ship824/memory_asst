@@ -91,43 +91,27 @@ X11 sessions are unaffected and everything works normally there.
 
 ---
 
-<a id="windows-note"></a>
+<a id="tested-platforms"></a>
 
-## ⚠️ Please read this if you're on Windows
+## Tested platforms
 
-**I develop and test this on Linux. I do not own a Windows machine.**
+| Platform | Status |
+|---|---|
+| **Windows** | Tested and working |
+| **Linux (X11)** | Tested and working |
+| **Linux (Wayland)** | **Does not work** (see [the note above](#wayland-note)) |
+| **macOS** | Not tested |
 
-I want to be straight about that instead of letting you find out the hard way:
-
-- Everything **cross-platform** — recording, playback, image recognition, OCR,
-  scheduling, queues, the whole UI — is tested properly, and the test suite
-  (2,400+ tests) runs real input capture and injection, not mocks.
-- Everything **Windows-specific** is written carefully against Microsoft's own
-  documented APIs, and its logic is unit-tested — but it has **never actually
-  been executed on a real Windows machine.** That covers:
-    - the Registry "run at login" entry (`autostart.py`)
-    - Start Menu / desktop `.lnk` shortcut creation (`shortcut.py`)
-    - `SendInput`-based input injection (`win32_input.py`)
-    - WASAPI loopback audio capture for screen recording
-    - closing the launching console window during uninstall
-    - the WinForms window icon
-
-So: it *should* work on Windows. I've done the work to make it work. But I
-genuinely can't promise it does, because I've never watched it run there.
-
-**If you try it on Windows, I'd really appreciate hearing how it went** — even a
-one-line "worked fine" is useful, because right now I have zero data points.
-[Open an issue](../../issues/new) and say what Windows version you're on and
-what did or didn't work. If something's broken, a screenshot or the text from
-the Logs section helps a lot. macOS is in a similar boat, though it's closer to
-Linux so I'm less worried about it.
+If something doesn't work for you, [open an issue](../../issues/new) and say which
+system and version you're on. A screenshot or the text from the Logs section helps
+a lot.
 
 ---
 
 ## Contents
 
 - [Read this first if you're on Linux (Wayland)](#wayland-note)
-- [Read this first if you're on Windows](#windows-note)
+- [Tested platforms](#tested-platforms)
 - [What it looks like](#what-it-looks-like)
 - [Installing](#installing)
 - [Your first task, start to finish](#your-first-task-start-to-finish)
@@ -152,7 +136,7 @@ Linux so I'm less worried about it.
 ## What it looks like
 
 <div align="center">
-<img src="docs/images/app-tour.gif" alt="A walkthrough of Record, Play, Manage, Logs and Schedule" width="80%" />
+<img src="docs/images/app-tour.gif" alt="A walkthrough of Record, Play, Queue, Manage, Logs and Screen Recording" width="80%" />
 </div>
 
 There's a dark theme and a light theme (toggle at the bottom of the sidebar),
@@ -165,6 +149,9 @@ turn on the network features and drive it from your phone.
 <br/><br/>
 <img src="docs/images/screenshot-play.png" alt="The Play screen" width="49%" />
 <img src="docs/images/screenshot-logs.png" alt="The activity log" width="49%" />
+<br/><br/>
+<img src="docs/images/screenshot-queue.png" alt="The Queue screen" width="49%" />
+<img src="docs/images/screenshot-screen-recording.png" alt="The Screen Recording screen" width="49%" />
 <br/><br/>
 <img src="docs/images/screenshot-mobile.png" alt="The same UI on a phone" width="24%" />
 <img src="docs/images/screenshot-docs.png" alt="The built-in documentation window" width="70%" />
@@ -216,11 +203,24 @@ sudo pacman -S webkit2gtk-4.1          # Arch
 
 ### Option 2 — clone and install (if you have Python)
 
+**Linux (X11):**
+
 ```bash
-git clone https://github.com/khavishauckaloo/memory_asst.git
+git clone https://github.com/ship824/memory_asst.git
 cd memory_asst
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate        # .venv/bin/activate.fish on fish
+pip install -r requirements.txt
+python setup.py
+```
+
+**Windows:**
+
+```
+git clone https://github.com/ship824/memory_asst.git
+cd memory_asst
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 python setup.py
 ```
@@ -401,7 +401,7 @@ handy before you run something you recorded a while ago and don't remember.
 The screen I spend the most time in. Every step in order, each one editable.
 
 <div align="center">
-<img src="docs/images/screenshot-docs.png" alt="Documentation showing the Edit Task flowchart view" width="70%" />
+<img src="memory_asst/webui/doc-images/edit-task-flowchart.png" alt="The Edit Task flowchart view" width="70%" />
 </div>
 
 Step types you'll see:
@@ -419,6 +419,9 @@ Step types you'll see:
 | **If / Else If / Else / End If** | Branching |
 | **Repeat / End Repeat** | Loops |
 | **Special action** | Screenshot, start/stop screen recording |
+
+Inserting a screenshot step also takes a screenshot straight away and saves it to
+`Pictures/memory_asst Screenshots`. Playing the task takes a new one.
 
 You can rename any step to something meaningful ("click Submit" instead of
 "Click at (812, 440)"), which makes a long task readable months later. There's
@@ -473,9 +476,11 @@ in the table" without you recording the same thing forty times.
 
 ### Queue
 
-Line several tasks up to run back to back, in priority order, with controls for
+Line several tasks up to run back to back, in priority order. You can create an
+empty queue, pick the tasks to add and save it, or remove a single task from a
+queue without deleting the task itself. There are controls for
 pause/resume (`Ctrl+Alt+Shift+Z`), skip forward (`Ctrl+Alt+Shift+K`) and go back
-(`Ctrl+Alt+Shift+J`). Queues can be saved and reused.
+(`Ctrl+Alt+Shift+J`). Saved queues can be reused.
 
 ### Schedule
 
@@ -535,8 +540,10 @@ automatically since they don't depend on fixed positions.
 ### Screen Recording
 
 Optional, for debugging. Records your whole desktop (and optionally audio) for
-the duration of a task, and you can watch it back from Edit Task afterwards.
-Enormously useful for working out why a task did something unexpected.
+the duration of a task. You can watch it back from Edit Task, and every
+recording also appears in the **Screen Recording** section, where you can
+preview, rename, export or delete it. **Choose Folder** sets where exported
+videos are copied; nothing is copied there until you press Export.
 
 Needs the `screen_recording` extra and ffmpeg. Internal ("what you hear") audio
 works out of the box on Windows and on Linux with PulseAudio or PipeWire; macOS
@@ -545,8 +552,11 @@ loopback capture at all.
 
 ### Logs
 
-Everything the app did and when — recordings started and stopped, playbacks,
-schedule fires, errors. First place to look when something didn't happen.
+Everything the app did and when: recordings, playbacks, queue and schedule
+activity, and errors. Filter by section and by status (in progress, completed or
+cancelled). A run you stop partway is marked cancelled. The log is kept after
+restarting the app, can be exported to a text file, and asks for confirmation
+before it is cleared. First place to look when something didn't happen.
 
 ### Expose API & Public Access
 
@@ -748,21 +758,12 @@ deletion logic with mocks tells you approximately nothing.
 
 ### What's been confirmed on real hardware
 
-Separately from the test suite, the whole flow has been run end to end on an
-actual desktop — Ubuntu 26.04, Xfce on X11, Python 3.14 — installing from a
-clean clone, recording real input, replaying it, and capturing a Screen IR step
-with OCR. So "it works" here means someone watched it work on a real machine,
-not just that tests pass against a virtual display.
+Separately from the test suite, the app has been run on real machines on both
+**Windows** and **Linux with X11**.
 
-That's Linux and X11 only. Everything below is still genuinely unverified:
-
-- **Windows** — every Windows-only code path is unit-tested with the OS calls
-  mocked, because I have no Windows machine to run them on. See
-  [the note at the top](#windows-note).
-- **macOS** — same situation, though it shares more with Linux so I'm less
-  worried about it.
-- **Wayland** — confirmed *not* working, which is a limitation rather than a
-  gap; see [the Wayland note](#wayland-note).
+- **macOS** has not been tested.
+- **Wayland** does *not* work. This is a limitation of Wayland itself; see
+  [the Wayland note](#wayland-note).
 
 ---
 
@@ -770,9 +771,8 @@ That's Linux and X11 only. Everything below is still genuinely unverified:
 
 Issues and pull requests are welcome.
 
-The single most useful thing you can give me right now is **a report from a
-Windows machine** — see [the note at the top](#windows-note).
-I'd rather know it's broken than assume it works.
+Reports from different Windows versions and Linux desktops are useful, and so is
+anyone able to try it on macOS.
 
 Also genuinely useful: tasks you couldn't automate and why, places where the
 interface made you guess, and any step type you wished existed.
