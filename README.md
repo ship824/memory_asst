@@ -633,8 +633,7 @@ deleting the second one recursively would take everything sitting next to it.
 I'd rather give you a worse uninstall than risk eating your Downloads folder.
 
 On Windows you can also uninstall from Apps & features. That removes the program
-and shortcuts but **leaves your recorded tasks alone** — deleting your own work
-should be a deliberate choice, not a side effect.
+and shortcuts but **leaves your recorded tasks alone** 
 
 ---
 
